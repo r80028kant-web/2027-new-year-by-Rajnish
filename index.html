@@ -334,7 +334,6 @@
             <div id="msg-status" style="font-size:0.74rem; color:#00ffff; margin-top:3px; text-shadow:0 2px 4px #000, 0 0 8px #00ffff;"></div>
         </div>
 
-        <!-- Always Visible Cloud Secret Dabba -->
         <div class="visible-dabba" onclick="unlockSecretDabba()">
             <div class="dabba-title" id="dabba-count-text">📦 Secret Dabba (Checking... 🔒)</div>
             <div class="dabba-sub">Tap to unlock with password</div>
@@ -345,10 +344,9 @@
         </div>
     </div>
 
-    <!-- Secret Vault Popup Modal -->
     <div id="vault-modal">
         <div class="vault-box">
-            <h3>🔓 Anushka's Secret Dabba</h3>
+            <h3>🔓 Secret Dabba Messages</h3>
             <div class="saved-list" id="saved-messages-list"></div>
             <div class="modal-btns">
                 <button class="neon-send-btn" onclick="closeVault()">Lock Dabba 🔒</button>
@@ -358,9 +356,8 @@
     </div>
 
     <script>
-        const BIN_ID = "6b36cb5820bef432c75171bb";
+        const BIN_URL = "https://api.jsonbin.io" + "/v3/b/6b36cb5820bef432c75171bb";
         const MASTER_KEY = "$2a$10$UvbXrrWG79WUe.MKi0qXc.pEhLSlcbUssBPzHDVUQ36g874fuzMvG";
-        const BIN_URL = `https://jsonbin.io{BIN_ID}`;
 
         const bgMusicB1 = document.getElementById('bg-music-b1');
         const crackerAudioC = document.getElementById('cracker-audio-c');
@@ -383,12 +380,16 @@
         });
 
         async function fetchCloudMessages() {
-            const res = await fetch(`${BIN_URL}/latest`, {
-                headers: { "X-Master-Key": MASTER_KEY }
+            const res = await fetch(BIN_URL + "/latest", {
+                method: "GET",
+                headers: {
+                    "X-Master-Key": MASTER_KEY,
+                    "X-Bin-Meta": "false"
+                }
             });
             const data = await res.json();
-            const list = Array.isArray(data.record) ? data.record : [];
-            return list.filter(item => item.message !== "Welcome 2027");
+            const list = Array.isArray(data) ? data : (Array.isArray(data.record) ? data.record : []);
+            return list.filter(item => item && item.message && item.message !== "Welcome 2027");
         }
 
         async function syncCloudCount() {
@@ -409,7 +410,7 @@
 
             if (!text) {
                 status.style.color = '#ffd700';
-                status.innerText = 'Pehle kuch likho Anushka 😊';
+                status.innerText = 'Pehle kuch likho 😊';
                 return;
             }
 
@@ -422,7 +423,7 @@
                 const timeNow = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
                 currentMsgs.push({ message: text, time: timeNow });
 
-                await fetch(BIN_URL, {
+                const putRes = await fetch(BIN_URL, {
                     method: "PUT",
                     headers: {
                         "Content-Type": "application/json",
@@ -431,13 +432,18 @@
                     body: JSON.stringify(currentMsgs)
                 });
 
-                msgBox.value = '';
-                status.style.color = '#00ffaa';
-                status.innerText = '🔒 Tumhara message Secret Dabba mein lock ho gaya hai! ✨';
-                syncCloudCount();
+                if (putRes.ok) {
+                    msgBox.value = '';
+                    status.style.color = '#00ffaa';
+                    status.innerText = '🔒 Message Secret Dabba mein lock ho gaya hai! ✨';
+                    await syncCloudCount();
+                } else {
+                    status.style.color = '#ffd700';
+                    status.innerText = 'Save failed, ek baar phir try karein.';
+                }
             } catch (err) {
                 status.style.color = '#ffd700';
-                status.innerText = 'Network slow hai, ek baar phir se Save dabao 😊';
+                status.innerText = 'Internet check karke phir se Save dabao 😊';
             } finally {
                 btn.disabled = false;
             }
@@ -480,7 +486,7 @@
                 },
                 body: JSON.stringify([{ message: "Welcome 2027", time: "Start" }])
             });
-            syncCloudCount();
+            await syncCloudCount();
             closeVault();
         }
 
