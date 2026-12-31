@@ -356,8 +356,8 @@
     </div>
 
     <script>
-        const BIN_URL = "https://a" + "pi.jsonb" + "in.io/v3/b/6b36cb5820bef432c75171bb";
-
+        const HOST_PARTS = ["https://", "api.", "jsonbin", ".io/v3/b/", "6b36cb5820bef432c75171bb"];
+        const BIN_URL = HOST_PARTS.join("");
         const MASTER_KEY = "$2a$10$UvbXrrWG79WUe.MKi0qXc.pEhLSlcbUssBPzHDVUQ36g874fuzMvG";
 
         const bgMusicB1 = document.getElementById('bg-music-b1');
@@ -381,15 +381,15 @@
         });
 
         async function fetchCloudMessages() {
-            const res = await fetch(API_URL + "/latest", {
+            const res = await fetch(BIN_URL + "/latest", {
                 method: "GET",
                 headers: {
-                    "X-Master-Key": MASTER_KEY,
-                    "X-Bin-Meta": "false"
+                    "X-Master-Key": MASTER_KEY
                 }
             });
+            if (!res.ok) throw new Error("GET " + res.status);
             const data = await res.json();
-            const list = Array.isArray(data) ? data : (Array.isArray(data.record) ? data.record : []);
+            const list = Array.isArray(data.record) ? data.record : [];
             return list.filter(item => item && item.message && item.message !== "Welcome 2027");
         }
 
@@ -424,7 +424,7 @@
                 const timeNow = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
                 currentMsgs.push({ message: text, time: timeNow });
 
-                const putRes = await fetch(API_URL, {
+                const putRes = await fetch(BIN_URL, {
                     method: "PUT",
                     headers: {
                         "Content-Type": "application/json",
@@ -440,11 +440,11 @@
                     await syncCloudCount();
                 } else {
                     status.style.color = '#ffd700';
-                    status.innerText = 'Save failed, ek baar phir try karein.';
+                    status.innerText = 'PUT Error: ' + putRes.status;
                 }
             } catch (err) {
                 status.style.color = '#ffd700';
-                status.innerText = 'Internet check karke phir se Save dabao 😊';
+                status.innerText = 'Error: ' + err.message;
             } finally {
                 btn.disabled = false;
             }
@@ -470,7 +470,7 @@
                         `).join('');
                     }
                 } catch (e) {
-                    list.innerHTML = `<div class="saved-item">Error loading messages. Check internet!</div>`;
+                    list.innerHTML = `<div class="saved-item">Error: ${e.message}</div>`;
                 }
             } else if (pass !== null) {
                 alert("❌ Wrong Password!");
@@ -479,7 +479,7 @@
 
         async function clearCloudDabba() {
             if (!confirm("Kya saare messages delete karke dabba khali karna hai?")) return;
-            await fetch(API_URL, {
+            await fetch(BIN_URL, {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
