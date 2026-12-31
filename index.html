@@ -380,7 +380,7 @@
         });
 
         async function fetchCloudMessages() {
-            const res = await fetch(BIN_URL + "/latest", {
+            const res = await fetch(API_URL + "/latest", {
                 method: "GET",
                 headers: {
                     "X-Master-Key": MASTER_KEY,
@@ -423,7 +423,7 @@
                 const timeNow = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
                 currentMsgs.push({ message: text, time: timeNow });
 
-                const putRes = await fetch(BIN_URL, {
+                const putRes = await fetch(API_URL, {
                     method: "PUT",
                     headers: {
                         "Content-Type": "application/json",
@@ -478,7 +478,7 @@
 
         async function clearCloudDabba() {
             if (!confirm("Kya saare messages delete karke dabba khali karna hai?")) return;
-            await fetch(BIN_URL, {
+            await fetch(API_URL, {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
